@@ -97,6 +97,11 @@ async function validateTheme() {
   assert(theme.style.syntax.keyword.font_weight === 700, "keyword syntax must preserve Vim bold Statement");
   assert(theme.style.syntax.type.color === "#0000ff", "type color must match Vim Type");
   assert(theme.style.syntax.type.font_weight === 700, "type syntax must preserve Vim bold Type");
+  assert(Array.isArray(theme.style.players), "players must be defined for Zed cursor colors");
+  assert(
+    theme.style.players.every((player) => player.cursor === "#000000"),
+    "player cursors must match Vim Cursor guibg #000000"
+  );
 
   for (const color of requiredPalette) {
     assertIncludes(rawTheme, color, themePath);

@@ -92,17 +92,17 @@
         "players": [
           {
             "background": "#0000ff",
-            "cursor": "#ffffff",
+            "cursor": "#000000",
             "selection": "#d0d0d0"
           },
           {
             "background": "#cd00cd",
-            "cursor": "#ffffff",
+            "cursor": "#000000",
             "selection": "#add8e6"
           },
           {
             "background": "#008b8b",
-            "cursor": "#ffffff",
+            "cursor": "#000000",
             "selection": "#e4e4e4"
           }
         ],
