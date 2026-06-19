@@ -1,0 +1,6 @@
+id = "delek-theme"
+name = "Delek"
+version = "0.0.1"
+schema_version = 1
+authors = ["Andrei Stan <andreistan275@gmail.com>"]
+description = "A faithful Zed port of Vim's classic Delek light colorscheme."
