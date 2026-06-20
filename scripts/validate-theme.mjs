@@ -137,7 +137,7 @@ async function validateThemeFiles(schemaValidate) {
 
     assert(
       valid,
-      `${path} schema validation failed: ${schemaValidate.errors
+      `${path} schema validation failed: ${(schemaValidate.errors ?? [{ instancePath: "/", message: "unknown validation error" }])
         .map((error) => `${error.instancePath || "/"} ${error.message}`)
         .join("\n")}`
     );
