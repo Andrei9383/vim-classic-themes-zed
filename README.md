@@ -4,22 +4,45 @@ Faithful Zed ports of classic Vim light colorschemes.
 
 This extension currently includes:
 
-- `Delek`, based on Vim/Neovim `runtime/colors/delek.vim`
-- `Zellner`, based on Vim/Neovim `runtime/colors/zellner.vim`
+- `Blue`
+- `Darkblue`
+- `Default`
+- `Delek`
+- `Desert`
+- `Elflord`
+- `Evening`
+- `Habamax`
+- `Industry`
+- `Koehler`
+- `Lunaperche`
+- `Morning`
+- `Murphy`
+- `Pablo`
+- `Peachpuff`
+- `Quiet`
+- `Retrobox`
+- `Ron`
+- `Shine`
+- `Slate`
+- `Sorbet`
+- `Torte`
+- `Wildcharm`
+- `Zaibatsu`
+- `Zellner`
 
-Both themes intentionally ship only light variants because their upstream Vim colorschemes set `background=light`.
+Each theme is based on the matching Vim runtime colorscheme from `runtime/colors/*.vim`.
 
 ## Install Locally
 
 In Zed, run `zed: install dev extension` from the command palette and select this repository.
 
-Then set either theme in Zed settings:
+Then set any listed theme in Zed settings:
 
 ```json
 {
   "theme": {
     "mode": "light",
-    "light": "Delek"
+    "light": "Zellner"
   }
 }
 ```
@@ -27,8 +50,8 @@ Then set either theme in Zed settings:
 ```json
 {
   "theme": {
-    "mode": "light",
-    "light": "Zellner"
+    "mode": "dark",
+    "dark": "Torte"
   }
 }
 ```
@@ -42,8 +65,4 @@ npm test
 
 ## Attribution
 
-Original Vim `delek` colorscheme by David Schweikert.
-
-Original Vim `zellner` colorscheme by Ron Aaron.
-
-This repository ports the palettes and highlight intent to Zed's theme schema.
+Original Vim colorscheme authors are credited in each theme file where known. This repository ports the palettes and highlight intent to Zed's theme schema.

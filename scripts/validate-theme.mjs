@@ -185,12 +185,15 @@ function validateSingleLightTheme(path, themeFamily, expectedFamilyName, expecte
   return theme;
 }
 
-function validatePlayerCursors(path, theme) {
+function validatePlayerCursors(path, theme, expectedCursor = null) {
   assert(Array.isArray(theme.style.players), `${path} players must be defined for Zed cursor colors`);
-  assert(
-    theme.style.players.every((player) => player.cursor === "#000000"),
-    `${path} player cursors must match Vim Cursor guibg #000000`
-  );
+  for (const player of theme.style.players) {
+    if (expectedCursor) {
+      assert(player.cursor === expectedCursor, `${path} player cursors must match ${expectedCursor}`);
+    } else {
+      assert(/^#[0-9a-f]{6}$/i.test(player.cursor), `${path} player cursors must be hex colors`);
+    }
+  }
 }
 
 function validatePalette(path, rawTheme, palette) {
@@ -237,7 +240,7 @@ function validateDelek(path, rawTheme, themeFamily) {
   assert(theme.style.syntax.type.color === "#0000ff", "Delek type color must match Vim Type");
   assert(theme.style.syntax.type.font_weight === 700, "Delek type syntax must preserve Vim bold Type");
 
-  validatePlayerCursors(path, theme);
+  validatePlayerCursors(path, theme, "#000000");
   validatePalette(path, rawTheme, delekPalette);
   validateTerminalAnsi(path, theme, delekTerminalAnsi);
 }
@@ -260,7 +263,7 @@ function validateZellner(path, rawTheme, themeFamily) {
   assert(theme.style.syntax.type.color === "#0000ff", "Zellner type color must match Vim Type");
   assert(theme.style.syntax.preproc.color === "#a020f0", "Zellner preproc color must match Vim PreProc");
 
-  validatePlayerCursors(path, theme);
+  validatePlayerCursors(path, theme, "#000000");
   validatePalette(path, rawTheme, zellnerPalette);
   validateTerminalAnsi(path, theme, zellnerTerminalAnsi);
 }
