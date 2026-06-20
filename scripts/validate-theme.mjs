@@ -1,9 +1,17 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import Ajv from "ajv";
 
-const themePath = "themes/delek.json";
+const themesDir = "themes";
 const manifestPath = "extension.toml";
-const requiredPalette = [
+const packagePath = "package.json";
+const expectedThemeFiles = ["delek.json", "zellner.json"];
+
+const themeChecks = {
+  Delek: validateDelek,
+  Zellner: validateZellner
+};
+
+const delekPalette = [
   "#000000",
   "#ffffff",
   "#ee0000",
@@ -21,7 +29,7 @@ const requiredPalette = [
   "#ff0000"
 ];
 
-const terminalAnsi = [
+const delekTerminalAnsi = [
   ["terminal.ansi.black", "#ffffff"],
   ["terminal.ansi.red", "#0000ff"],
   ["terminal.ansi.green", "#00cd00"],
@@ -40,6 +48,42 @@ const terminalAnsi = [
   ["terminal.ansi.bright_white", "#000000"]
 ];
 
+const zellnerPalette = [
+  "#000000",
+  "#ffffff",
+  "#ff0000",
+  "#ff00ff",
+  "#0000ff",
+  "#a52a2a",
+  "#a020f0",
+  "#a9a9a9",
+  "#e5e5e5",
+  "#eeeeee",
+  "#d3d3d3",
+  "#dadada",
+  "#ffff00",
+  "#ff00ff"
+];
+
+const zellnerTerminalAnsi = [
+  ["terminal.ansi.black", "#ffffff"],
+  ["terminal.ansi.red", "#a52a2a"],
+  ["terminal.ansi.green", "#ff00ff"],
+  ["terminal.ansi.yellow", "#a020f0"],
+  ["terminal.ansi.blue", "#0000ff"],
+  ["terminal.ansi.magenta", "#0000ff"],
+  ["terminal.ansi.cyan", "#ff00ff"],
+  ["terminal.ansi.white", "#a9a9a9"],
+  ["terminal.ansi.bright_black", "#ff0000"],
+  ["terminal.ansi.bright_red", "#a52a2a"],
+  ["terminal.ansi.bright_green", "#ff00ff"],
+  ["terminal.ansi.bright_yellow", "#a020f0"],
+  ["terminal.ansi.bright_blue", "#0000ff"],
+  ["terminal.ansi.bright_magenta", "#0000ff"],
+  ["terminal.ansi.bright_cyan", "#ff00ff"],
+  ["terminal.ansi.bright_white", "#000000"]
+];
+
 function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
@@ -50,69 +94,135 @@ function assertIncludes(haystack, needle, label) {
   assert(haystack.includes(needle), `${label} missing ${needle}`);
 }
 
-async function validateSchema(themeFamily) {
+async function readJson(path) {
+  return JSON.parse(await readFile(path, "utf8"));
+}
+
+async function buildSchemaValidator() {
   const response = await fetch("https://zed.dev/schema/themes/v0.2.0.json");
   assert(response.ok, `failed to download Zed theme schema: ${response.status}`);
 
   const schema = await response.json();
   const ajv = new Ajv({ allErrors: true, strict: false });
-  const validate = ajv.compile(schema);
-  const valid = validate(themeFamily);
-
-  assert(
-    valid,
-    `theme schema validation failed: ${ajv.errorsText(validate.errors, { separator: "\n" })}`
-  );
+  return ajv.compile(schema);
 }
 
 async function validateManifest() {
   const manifest = await readFile(manifestPath, "utf8");
-  assertIncludes(manifest, 'id = "delek-theme"', manifestPath);
-  assertIncludes(manifest, 'name = "Delek"', manifestPath);
+  assertIncludes(manifest, 'id = "vim-classic-themes"', manifestPath);
+  assertIncludes(manifest, 'name = "Vim Classic Themes"', manifestPath);
   assertIncludes(manifest, 'version = "0.0.1"', manifestPath);
   assertIncludes(manifest, "schema_version = 1", manifestPath);
   assertIncludes(manifest, 'authors = ["Andrei Stan <andreistan275@gmail.com>"]', manifestPath);
   assert(!manifest.includes("repository ="), "extension.toml must omit repository until a real remote exists");
 }
 
-async function validateTheme() {
-  const rawTheme = await readFile(themePath, "utf8");
-  const themeFamily = JSON.parse(rawTheme);
+async function validatePackage() {
+  const packageJson = await readJson(packagePath);
+  assert(packageJson.name === "vim-classic-themes", "package.json name must be vim-classic-themes");
+}
 
-  await validateSchema(themeFamily);
-
-  assert(themeFamily.name === "Delek", "theme family name must be Delek");
-  assert(themeFamily.author.includes("David Schweikert"), "theme author must credit David Schweikert");
-  assert(themeFamily.author.includes("Andrei Stan"), "theme author must include port maintainer");
-  assert(Array.isArray(themeFamily.themes), "themes must be an array");
-  assert(themeFamily.themes.length === 1, "delek port must contain exactly one theme");
-
-  const [theme] = themeFamily.themes;
-  assert(theme.name === "Delek", "theme name must be Delek");
-  assert(theme.appearance === "light", "delek must be a light theme");
-  assert(theme.style["editor.background"] === "#ffffff", "editor background must match Vim Normal guibg");
-  assert(theme.style["editor.foreground"] === "#000000", "editor foreground must match Vim Normal guifg");
-  assert(theme.style.syntax.comment.color === "#ee0000", "comment color must match Vim Comment");
-  assert(theme.style.syntax.keyword.color === "#0000ff", "keyword color must match Vim Statement");
-  assert(theme.style.syntax.keyword.font_weight === 700, "keyword syntax must preserve Vim bold Statement");
-  assert(theme.style.syntax.type.color === "#0000ff", "type color must match Vim Type");
-  assert(theme.style.syntax.type.font_weight === 700, "type syntax must preserve Vim bold Type");
-  assert(Array.isArray(theme.style.players), "players must be defined for Zed cursor colors");
+async function validateThemeFiles(schemaValidate) {
+  const actualThemeFiles = (await readdir(themesDir)).filter((file) => file.endsWith(".json")).sort();
   assert(
-    theme.style.players.every((player) => player.cursor === "#000000"),
-    "player cursors must match Vim Cursor guibg #000000"
+    JSON.stringify(actualThemeFiles) === JSON.stringify(expectedThemeFiles),
+    `themes directory must contain ${expectedThemeFiles.join(", ")}`
   );
 
-  for (const color of requiredPalette) {
-    assertIncludes(rawTheme, color, themePath);
-  }
+  for (const file of actualThemeFiles) {
+    const path = `${themesDir}/${file}`;
+    const rawTheme = await readFile(path, "utf8");
+    const themeFamily = JSON.parse(rawTheme);
+    const valid = schemaValidate(themeFamily);
 
-  for (const [key, value] of terminalAnsi) {
-    assert(theme.style[key] === value, `${key} must be ${value}`);
+    assert(
+      valid,
+      `${path} schema validation failed: ${schemaValidate.errors
+        .map((error) => `${error.instancePath || "/"} ${error.message}`)
+        .join("\n")}`
+    );
+
+    const [theme] = themeFamily.themes;
+    const checkTheme = themeChecks[theme?.name];
+    assert(checkTheme, `${path} has no validator for theme ${theme?.name}`);
+    checkTheme(path, rawTheme, themeFamily);
   }
 }
 
-await validateManifest();
-await validateTheme();
+function validateSingleLightTheme(path, themeFamily, expectedFamilyName, expectedThemeName) {
+  assert(themeFamily.name === expectedFamilyName, `${path} family name must be ${expectedFamilyName}`);
+  assert(Array.isArray(themeFamily.themes), `${path} themes must be an array`);
+  assert(themeFamily.themes.length === 1, `${path} must contain exactly one theme`);
 
-console.log("Delek Zed theme validation passed");
+  const [theme] = themeFamily.themes;
+  assert(theme.name === expectedThemeName, `${path} theme name must be ${expectedThemeName}`);
+  assert(theme.appearance === "light", `${expectedThemeName} must be a light theme`);
+  return theme;
+}
+
+function validatePlayerCursors(path, theme) {
+  assert(Array.isArray(theme.style.players), `${path} players must be defined for Zed cursor colors`);
+  assert(
+    theme.style.players.every((player) => player.cursor === "#000000"),
+    `${path} player cursors must match Vim Cursor guibg #000000`
+  );
+}
+
+function validatePalette(path, rawTheme, palette) {
+  for (const color of palette) {
+    assertIncludes(rawTheme, color, path);
+  }
+}
+
+function validateTerminalAnsi(path, theme, terminalAnsi) {
+  for (const [key, value] of terminalAnsi) {
+    assert(theme.style[key] === value, `${path} ${key} must be ${value}`);
+  }
+}
+
+function validateDelek(path, rawTheme, themeFamily) {
+  assert(themeFamily.author.includes("David Schweikert"), `${path} author must credit David Schweikert`);
+  assert(themeFamily.author.includes("Andrei Stan"), `${path} author must include port maintainer`);
+
+  const theme = validateSingleLightTheme(path, themeFamily, "Delek", "Delek");
+  assert(theme.style["editor.background"] === "#ffffff", "Delek editor background must match Vim Normal guibg");
+  assert(theme.style["editor.foreground"] === "#000000", "Delek editor foreground must match Vim Normal guifg");
+  assert(theme.style.syntax.comment.color === "#ee0000", "Delek comment color must match Vim Comment");
+  assert(theme.style.syntax.keyword.color === "#0000ff", "Delek keyword color must match Vim Statement");
+  assert(theme.style.syntax.keyword.font_weight === 700, "Delek keyword syntax must preserve Vim bold Statement");
+  assert(theme.style.syntax.type.color === "#0000ff", "Delek type color must match Vim Type");
+  assert(theme.style.syntax.type.font_weight === 700, "Delek type syntax must preserve Vim bold Type");
+
+  validatePlayerCursors(path, theme);
+  validatePalette(path, rawTheme, delekPalette);
+  validateTerminalAnsi(path, theme, delekTerminalAnsi);
+}
+
+function validateZellner(path, rawTheme, themeFamily) {
+  assert(themeFamily.author.includes("Ron Aaron"), `${path} author must credit Ron Aaron`);
+  assert(themeFamily.author.includes("Andrei Stan"), `${path} author must include port maintainer`);
+
+  const theme = validateSingleLightTheme(path, themeFamily, "Zellner", "Zellner");
+  assert(theme.style["editor.background"] === "#ffffff", "Zellner editor background must match Vim Normal guibg");
+  assert(theme.style["editor.foreground"] === "#000000", "Zellner editor foreground must match Vim Normal guifg");
+  assert(theme.style["editor.line_number"] === "#a52a2a", "Zellner line numbers must match Vim LineNr");
+  assert(theme.style["editor.active_line.background"] === "#e5e5e5", "Zellner active line must match Vim CursorLine");
+  assert(theme.style["search.match_background"] === "#a020f0", "Zellner search must match Vim Search");
+  assert(theme.style.syntax.comment.color === "#ff0000", "Zellner comment color must match Vim Comment");
+  assert(theme.style.syntax.constant.color === "#ff00ff", "Zellner constant color must match Vim Constant");
+  assert(theme.style.syntax.string.color === "#ff00ff", "Zellner string color must match Vim Constant");
+  assert(theme.style.syntax.keyword.color === "#a52a2a", "Zellner keyword color must match Vim Statement");
+  assert(theme.style.syntax.function.color === "#0000ff", "Zellner function color must match Vim Identifier");
+  assert(theme.style.syntax.type.color === "#0000ff", "Zellner type color must match Vim Type");
+  assert(theme.style.syntax.preproc.color === "#a020f0", "Zellner preproc color must match Vim PreProc");
+
+  validatePlayerCursors(path, theme);
+  validatePalette(path, rawTheme, zellnerPalette);
+  validateTerminalAnsi(path, theme, zellnerTerminalAnsi);
+}
+
+await validateManifest();
+await validatePackage();
+await validateThemeFiles(await buildSchemaValidator());
+
+console.log("Vim Classic Themes validation passed");
