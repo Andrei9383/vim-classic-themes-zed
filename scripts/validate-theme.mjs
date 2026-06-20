@@ -4,7 +4,33 @@ import Ajv from "ajv";
 const themesDir = "themes";
 const manifestPath = "extension.toml";
 const packagePath = "package.json";
-const expectedThemeFiles = ["delek.json", "zellner.json"];
+const expectedThemeFiles = [
+  "blue.json",
+  "darkblue.json",
+  "default.json",
+  "delek.json",
+  "desert.json",
+  "elflord.json",
+  "evening.json",
+  "habamax.json",
+  "industry.json",
+  "koehler.json",
+  "lunaperche.json",
+  "morning.json",
+  "murphy.json",
+  "pablo.json",
+  "peachpuff.json",
+  "quiet.json",
+  "retrobox.json",
+  "ron.json",
+  "shine.json",
+  "slate.json",
+  "sorbet.json",
+  "torte.json",
+  "wildcharm.json",
+  "zaibatsu.json",
+  "zellner.json"
+];
 
 const themeChecks = {
   Delek: validateDelek,
@@ -143,8 +169,7 @@ async function validateThemeFiles(schemaValidate) {
     );
 
     const [theme] = themeFamily.themes;
-    const checkTheme = themeChecks[theme?.name];
-    assert(checkTheme, `${path} has no validator for theme ${theme?.name}`);
+    const checkTheme = themeChecks[theme?.name] ?? validateGeneratedTheme;
     checkTheme(path, rawTheme, themeFamily);
   }
 }
@@ -177,6 +202,25 @@ function validatePalette(path, rawTheme, palette) {
 function validateTerminalAnsi(path, theme, terminalAnsi) {
   for (const [key, value] of terminalAnsi) {
     assert(theme.style[key] === value, `${path} ${key} must be ${value}`);
+  }
+}
+
+function validateGeneratedTheme(path, rawTheme, themeFamily) {
+  assert(themeFamily.author.includes("ported to Zed by Andrei Stan"), `${path} author must include port maintainer`);
+
+  const [theme] = themeFamily.themes;
+  assert(themeFamily.name === theme.name, `${path} family name must match theme name`);
+  assert(["dark", "light"].includes(theme.appearance), `${path} appearance must be light or dark`);
+  assert(/^#[0-9a-f]{6}$/i.test(theme.style["editor.background"]), `${path} editor background must be a hex color`);
+  assert(/^#[0-9a-f]{6}$/i.test(theme.style["editor.foreground"]), `${path} editor foreground must be a hex color`);
+  assert(/^#[0-9a-f]{6}$/i.test(theme.style.syntax.comment.color), `${path} comment syntax must be a hex color`);
+  assert(/^#[0-9a-f]{6}$/i.test(theme.style.syntax.keyword.color), `${path} keyword syntax must be a hex color`);
+  assert(rawTheme.includes(theme.style.syntax.comment.color), `${path} must include the comment source color`);
+
+  validatePlayerCursors(path, theme);
+
+  for (const [key] of delekTerminalAnsi) {
+    assert(/^#[0-9a-f]{6}$/i.test(theme.style[key]), `${path} ${key} must be a hex color`);
   }
 }
 
